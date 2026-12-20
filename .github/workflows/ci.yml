@@ -1,0 +1,33 @@
+name: Scholarship lab
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv
+      - shell: bash
+        run: |
+          if [ -f .venv/Scripts/python.exe ]; then export PATH="$PWD/.venv/Scripts:$PATH"; else export PATH="$PWD/.venv/bin:$PATH"; fi
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          python src/prepare_data.py
+          python src/analyze.py
+          python -m nbconvert --to notebook --execute notebooks/*.ipynb notebooks/lessons/*.ipynb --output-dir outputs/executed
+          python src/verify.py
+          git archive --format=zip --prefix=student-scholarship-analytics-lab/ -o outputs/student-scholarship-analytics-lab.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scholarship-${{ matrix.os }}
+          path: outputs/
+          retention-days: 14
