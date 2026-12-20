@@ -80,6 +80,28 @@ class Scholarship(unittest.TestCase):
         self.assertEqual(round(r['gpa'],2),8)
         self.assertEqual(r['eligibility'],'Không đủ')
 
+    def test_menu_save_with_notebook_open(self):
+        from unittest.mock import patch
+        from io import StringIO
+        from scholarship_lab.cli import action
+        with closing(connect(self.path)) as notebook, closing(connect(self.path)) as menu:
+            before = frames(notebook)
+            self.assertFalse(notebook.in_transaction)
+            views(menu)
+            keys = ['SV012','M2','','','','10','y']
+            def update(sid,course,values,edit):
+                grades(sid,course,values,edit,self.path)
+            with patch('builtins.input',side_effect=keys), patch(
+                    'scholarship_lab.cli.edit.grades',side_effect=update), patch(
+                    'sys.stdout',new_callable=StringIO) as output:
+                action(menu,'5')
+                self.assertIn('8.54',output.getvalue())
+            self.assertEqual(self.row('SV012')['gpa'],8.54)
+            self.assertEqual(notebook.execute(
+                "SELECT final FROM grades WHERE student='SV012' AND course='M2'"
+            ).fetchone()[0],1000)
+            self.assertEqual(before['students'].set_index('id').loc['SV012','gpa'],8.44)
+
     def test_crosscheck(self):
         with closing(connect(self.path)) as db:
             t = frames(db)

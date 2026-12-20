@@ -1,5 +1,5 @@
 from .db import ROOT,connect,closing
-from .analytics import frames
+from .analytics import views, _snapshot
 from .check import compare
 
 
@@ -9,7 +9,9 @@ def export():
     import matplotlib.pyplot as plt
     import seaborn as sns
     with closing(connect()) as db:
-        t = frames(db)
+        views(db)
+        db.execute('BEGIN')
+        t = _snapshot(db)
         compare(db,t)
     out = ROOT/'outputs'
     for folder in ['figures','tables']:

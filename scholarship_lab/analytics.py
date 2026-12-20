@@ -14,7 +14,13 @@ def views(db):
 
 def frames(db):
     views(db)
-    db.execute('BEGIN')
+    # A notebook may keep its connection open between cells.
+    with db:
+        db.execute('BEGIN')
+        return _snapshot(db)
+
+
+def _snapshot(db):
     return {
         'marks':read(db,"""SELECT student,course,subject,credits,qt1/100.0 qt1,qt2/100.0 qt2,
         mid/100.0 mid,final/100.0 final,milli/1000.0 score FROM marks ORDER BY 1,2"""),

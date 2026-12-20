@@ -74,6 +74,7 @@ def action(db,key):
         if ask('Lưu? y/n').lower()!='y':
             return
         edit.grades(sid,course,values,key=='5')
+        print('Đã lưu điểm',sid,course)
     if key=='6':
         edit.conduct(sid,int(ask('Điểm rèn luyện 0–100')))
     if key=='7':
@@ -103,6 +104,11 @@ def menu():
                 action(db,key)
             except InterruptedError:
                 continue
+            except sqlite3.OperationalError as exc:
+                if 'locked' in str(exc).lower():
+                    print('Chưa lưu. Database đang bị khóa. Kiểm tra kết nối notebook rồi thử lại.')
+                else:
+                    print('Lỗi SQLite:',exc)
             except (ValueError,sqlite3.Error) as exc:
                 print('Kiểm tra mã, điểm hoặc dữ liệu trùng.',exc)
 
